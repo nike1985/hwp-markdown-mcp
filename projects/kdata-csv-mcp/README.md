@@ -6,16 +6,16 @@ Read Korean CSV and TSV files directly from a local MCP client. Inspect a file b
 
 ## Run with uv and Claude Code
 
-Install uv, then run the v0.1.1 GitHub release wheel. The server communicates over standard input and output. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+Install uv, then run the v0.1.2 GitHub release wheel. The server communicates over standard input and output. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.1/kdata_csv_mcp-0.1.1-py3-none-any.whl kdata-csv-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.2/kdata_csv_mcp-0.1.2-py3-none-any.whl kdata-csv-mcp
 ```
 
 To have Claude Code launch the server, register it in your project.
 
 ```sh
-claude mcp add --transport stdio kdata-csv-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.1/kdata_csv_mcp-0.1.1-py3-none-any.whl kdata-csv-mcp
+claude mcp add --transport stdio kdata-csv-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.2/kdata_csv_mcp-0.1.2-py3-none-any.whl kdata-csv-mcp
 ```
 
 ## Claude Desktop
@@ -29,7 +29,7 @@ In **Settings → Developer → Edit Config**, add this entry to `mcpServers` in
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.1/kdata_csv_mcp-0.1.1-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.2/kdata_csv_mcp-0.1.2-py3-none-any.whl",
         "kdata-csv-mcp"
       ]
     }
@@ -47,7 +47,7 @@ In **Settings → Developer → Edit Config**, add this entry to `mcpServers` in
 
 All three tools take `file_path` and can detect UTF-8, CP949 (including EUC-KR text), and UTF-16 with a BOM. To override detection, pass `encoding` or `delimiter` (for example `"cp949"` or `"tab"`). Preview and search accept `limit` from 1 to 1,000.
 
-Markdown previews parse records through the requested page. Encoding detection can still read to the end of a file. JSON previews parse every record to return an exact `total_rows`. Use `inspect_csv` to check the entire file without returning rows.
+Markdown previews parse records through the requested page. For a BOM-less file, a UTF-8 prefix that rules out CP949 lets the preview skip scanning the rest for its encoding. An ambiguous prefix can still require a full encoding scan. A preview can succeed even if a later record contains invalid bytes. Use `inspect_csv` to validate the whole file. JSON previews read every record to return an exact `total_rows`.
 
 ## Library directory example
 

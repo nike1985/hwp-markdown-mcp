@@ -71,7 +71,7 @@ def preview_csv(
         raise ValueError("offset must be zero or greater.")
     if format not in {"markdown", "json"}:
         raise ValueError("Unsupported preview format. Choose markdown or json.")
-    with open_table(file_path, encoding, delimiter) as table:
+    with open_table(file_path, encoding, delimiter, page_only=(format == "markdown")) as table:
         rows = []
         total = 0
         for total, row in enumerate(table.rows, start=1):

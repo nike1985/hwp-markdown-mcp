@@ -28,7 +28,7 @@ class CsvTable:
     rows: Iterator[list[str]]
 
 
-def _encoding(stream: BinaryIO, requested: str) -> str:
+def _encoding(stream: BinaryIO, requested: str, *, page_only: bool) -> str:
     prefix = stream.read(4)
     stream.seek(0)
     if requested.lower() != "auto":
@@ -48,11 +48,19 @@ def _encoding(stream: BinaryIO, requested: str) -> str:
     if prefix.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
         return "utf-16"
 
-    # A long ASCII prefix does not resolve UTF-8 vs CP949. Validate in bounded
-    # chunks so later Korean text can decide the encoding without loading the file.
+    chunk_size = 64 * 1024
     decoder = codecs.getincrementaldecoder("utf-8")()
     try:
-        while chunk := stream.read(64 * 1024):
+        sample = stream.read(chunk_size)
+        decoder.decode(sample)
+        if page_only and not sample.isascii():
+            # A hard CP949 error rules it out for the entire file. A trailing
+            # lead byte may still be valid once the next chunk arrives.
+            try:
+                codecs.getincrementaldecoder("cp949")().decode(sample, final=False)
+            except UnicodeDecodeError:
+                return "utf-8"
+        while chunk := stream.read(chunk_size):
             decoder.decode(chunk)
         decoder.decode(b"", final=True)
         return "utf-8"
@@ -100,7 +108,7 @@ def _delimiter(stream: io.TextIOWrapper, requested: str, path: Path) -> str:
 
 
 @contextmanager
-def open_table(file_path: str, encoding: str, delimiter: str) -> Iterator[CsvTable]:
+def open_table(file_path: str, encoding: str, delimiter: str, *, page_only: bool = False) -> Iterator[CsvTable]:
     """Expose raw field strings and skip only records that have zero fields."""
     path = Path(file_path).expanduser()
     chosen_encoding = encoding
@@ -108,7 +116,7 @@ def open_table(file_path: str, encoding: str, delimiter: str) -> Iterator[CsvTab
         if not S_ISREG(path.stat().st_mode):
             raise ValueError(f"Expected a regular file: {path}")
         with path.open("rb") as raw:
-            chosen_encoding = _encoding(raw, encoding)
+            chosen_encoding = _encoding(raw, encoding, page_only=page_only)
             with io.TextIOWrapper(raw, encoding=chosen_encoding, newline="") as stream:
                 separator = _delimiter(stream, delimiter, path)
                 reader = csv.reader(stream, delimiter=separator, strict=True)

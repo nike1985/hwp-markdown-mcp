@@ -6,16 +6,16 @@ Claude 등 MCP 클라이언트에서 로컬 PowerPoint 프레젠테이션(`.pptx
 
 ## 실행 및 Claude Code 연동
 
-uv를 설치한 뒤 다음 명령으로 GitHub v0.1.1 릴리스 휠을 실행합니다. 서버는 표준 입력과 출력으로 MCP 메시지를 주고받습니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+uv를 설치한 뒤 다음 명령으로 GitHub v0.1.2 릴리스 휠을 실행합니다. 서버는 표준 입력과 출력으로 MCP 메시지를 주고받습니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.1/pptx_notes_mcp-0.1.1-py3-none-any.whl pptx-notes-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.2/pptx_notes_mcp-0.1.2-py3-none-any.whl pptx-notes-mcp
 ```
 
 Claude Code가 서버를 자동으로 시작하도록 등록하려면 아래 명령을 사용하세요.
 
 ```sh
-claude mcp add --transport stdio pptx-notes-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.1/pptx_notes_mcp-0.1.1-py3-none-any.whl pptx-notes-mcp
+claude mcp add --transport stdio pptx-notes-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.2/pptx_notes_mcp-0.1.2-py3-none-any.whl pptx-notes-mcp
 ```
 
 ## Claude Desktop 연동
@@ -29,7 +29,7 @@ claude mcp add --transport stdio pptx-notes-mcp -- uvx --from https://github.com
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.1/pptx_notes_mcp-0.1.1-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.2/pptx_notes_mcp-0.1.2-py3-none-any.whl",
         "pptx-notes-mcp"
       ]
     }
@@ -45,9 +45,9 @@ claude mcp add --transport stdio pptx-notes-mcp -- uvx --from https://github.com
 | `read_slide_notes` | 지정한 범위를 발표 순서대로 읽어 Markdown 또는 `slides`와 `truncated`를 담은 JSON 문자열로 반환합니다. |
 | `search_slide_notes` | 발표자 노트에서 대소문자를 구분하지 않고 `query`를 찾아 해당 슬라이드의 제목과 노트 전문을 반환합니다. `truncated`가 참이면 일치하는 슬라이드가 더 있습니다. |
 
-세 도구 모두 `file_path`를 받으며 원본 파일은 최대 64 MiB, 압축 해제 후에는 최대 256 MiB까지 처리합니다. 노트에는 발표자 노트 본문만 담고, 슬라이드 제목은 별도 항목으로 제공합니다. 슬라이드 화면의 글과 노트 페이지의 바닥글은 검색에서 제외합니다.
+세 도구 모두 `file_path`를 받습니다. 일반 PowerPoint 파일과 **Strict Open XML 프레젠테이션** 형식으로 저장한 파일(`.pptx`)을 읽습니다. 원본 파일은 최대 64 MiB, 압축 해제 후에는 최대 256 MiB까지 처리합니다. 노트에는 발표자 노트 본문만 담고, 슬라이드 제목은 별도 항목으로 제공합니다. 슬라이드 화면의 글과 노트 페이지의 바닥글은 검색에서 제외합니다.
 
-검색할 때는 영문 대소문자를 구분하지 않으며, 한글이 자모로 분리되어 저장된 경우에도 `질문`처럼 완성된 글자로 찾을 수 있습니다. 검색 결과에는 원문의 표기를 그대로 담습니다.
+검색할 때는 영문 대소문자를 구분하지 않으며, 한글이 자모로 분리되어 저장된 경우에도 `질문`처럼 완성된 글자로 찾을 수 있습니다. 발표 대본의 들여쓰기, 탭, 빈 줄을 그대로 복사하려면 JSON 형식을 사용하세요. 공백 문자만 있는 노트는 빈 문자열로 반환합니다.
 
 `read_slide_notes`의 `start_slide`와 `end_slide`는 1부터 세며 양 끝 슬라이드를 모두 포함합니다. 노트가 비어 있는 슬라이드도 읽기 결과에 포함됩니다. 읽기와 검색 모두 기본값으로 숨김 슬라이드를 포함합니다. `include_hidden`을 `false`로 설정하면 숨김 슬라이드를 건너뛰고 원본 슬라이드 번호를 유지합니다.
 

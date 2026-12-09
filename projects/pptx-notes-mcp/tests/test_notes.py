@@ -104,6 +104,24 @@ def test_explicit_blank_notes_page(tmp_path):
     assert page == {"slides": [THIRD], "truncated": False}
 
 
+def test_nonempty_notes_keep_authored_indentation_and_line_breaks(tmp_path):
+    path = tmp_path / "진행 대본.pptx"
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    frame = slide.notes_slide.notes_text_frame
+    paragraph = frame.paragraphs[0]
+    paragraph.add_run().text = "\n  진행자: 읽어 주세요.\n  해설자: 네."
+    paragraph.add_line_break()
+    paragraph.add_run().text = "  다음 순서\t "
+    frame.add_paragraph()
+    deck.save(path)
+
+    text = "\n  진행자: 읽어 주세요.\n  해설자: 네.\n  다음 순서\t \n"
+    result = json.loads(read_slide_notes(str(path), format="json"))
+    assert result["slides"][0]["notes"] == text
+    assert search_slide_notes(str(path), "해설자")["matches"][0]["notes"] == text
+
+
 @pytest.mark.parametrize(("tool", "options"), [
     (read_slide_notes, {"start_slide": 0}),
     (read_slide_notes, {"start_slide": 2, "end_slide": 1}),

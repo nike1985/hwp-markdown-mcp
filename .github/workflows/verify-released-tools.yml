@@ -25,7 +25,7 @@ jobs:
         env:
           REPOSITORY: ${{ github.repository }}
         run: |
-          for package in kdata-csv-mcp sami-transcript-mcp; do
+          for package in kdata-csv-mcp sami-transcript-mcp pptx-notes-mcp; do
             dir="projects/$package"
             version="$(uv --directory "$dir" version --short)"
             wheel="${package//-/_}-$version-py3-none-any.whl"

@@ -79,6 +79,7 @@ claude mcp get hwp-markdown-mcp
 
 - [kdata-csv-mcp](projects/kdata-csv-mcp/README.ko.md)는 CP949를 비롯한 한국어 CSV·TSV를 읽고, 코드 앞자리의 0을 유지하며 행을 조회하거나 검색합니다.
 - [sami-transcript-mcp](projects/sami-transcript-mcp/README.ko.md)는 한국어 SMI·SRT 자막에서 언어 트랙과 시간 구간을 선택하거나 대사를 검색합니다.
+- [pptx-notes-mcp](projects/pptx-notes-mcp/README.ko.md)는 PowerPoint 발표자 노트를 원래 슬라이드 번호와 함께 읽고 검색합니다.
 
 ## 개발
 

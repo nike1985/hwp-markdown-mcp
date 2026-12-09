@@ -33,6 +33,7 @@ jobs:
             v*) path=.; prefix=v ;;
             kdata-csv-mcp-v*) path=projects/kdata-csv-mcp; prefix=kdata-csv-mcp-v ;;
             sami-transcript-mcp-v*) path=projects/sami-transcript-mcp; prefix=sami-transcript-mcp-v ;;
+            pptx-notes-mcp-v*) path=projects/pptx-notes-mcp; prefix=pptx-notes-mcp-v ;;
             *) echo "Unknown release tag"; exit 1 ;;
           esac
           test "$RELEASE_TAG" = "$prefix$(uv --directory "$path" version --short)"

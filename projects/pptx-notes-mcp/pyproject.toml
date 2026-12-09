@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pptx-notes-mcp"
+version = "0.1.0"
+description = "Read and search PowerPoint speaker notes by slide over MCP."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "nike1985" }]
+keywords = ["powerpoint", "pptx", "speaker-notes", "mcp"]
+dependencies = ["mcp>=1.12,<2", "python-pptx>=1.0.2,<2"]
+
+[project.urls]
+Repository = "https://github.com/nike1985/hwp-markdown-mcp/tree/main/projects/pptx-notes-mcp"
+Issues = "https://github.com/nike1985/hwp-markdown-mcp/issues"
+
+[project.scripts]
+pptx-notes-mcp = "pptx_notes_mcp.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pptx_notes_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

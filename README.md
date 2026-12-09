@@ -75,10 +75,11 @@ For example, the JSON result for a document containing one two-column table has 
 
 ## Related tools
 
-Two related local MCP servers ship independently from this repository.
+These local MCP servers ship independently from this repository.
 
 - [kdata-csv-mcp](projects/kdata-csv-mcp/README.md) reads Korean CSV and TSV files, including CP949 exports, and previews or searches rows without dropping leading zeros.
 - [sami-transcript-mcp](projects/sami-transcript-mcp/README.md) reads Korean SAMI and SRT subtitles and returns searchable, timestamped cues by language track.
+- [pptx-notes-mcp](projects/pptx-notes-mcp/README.md) reads and searches a PowerPoint deck's speaker notes with their original slide numbers.
 
 ## Development
 

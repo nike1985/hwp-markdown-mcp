@@ -119,6 +119,47 @@ def test_clear_only_affects_its_own_track(tmp_path: Path) -> None:
     assert english["cues"] == [{"start_ms": 0, "end_ms": 1000, "text": "Hello"}]
 
 
+def test_inline_sami_languages_and_multiline_clear(tmp_path: Path) -> None:
+    path = tmp_path / "언어.smi"
+    path.write_text(
+        "<SAMI><BODY><SYNC Start=500><P lang=ko-KR>녹음 시작"
+        "<P lang=ko-KR>&nbsp;<SYNC Start=650><P lang=en-GB>Recording"
+        "<SYNC Start=880><P lang=en-GB>&nbsp;<SYNC Start=1250><P lang=ko-KR>&nbsp;"
+        "</BODY></SAMI>", encoding="utf-8",
+    )
+    assert inspect_subtitles(str(path))["cue_counts"] == {"ko-KR": 1, "en-GB": 1}
+    for track, start, end, text in [
+        ("ko-KR", 500, 1250, "녹음 시작"), ("en-GB", 650, 880, "Recording"),
+    ]:
+        output = json.loads(read_transcript(str(path), track=track, format="json"))
+        assert output["cues"] == [{"start_ms": start, "end_ms": end, "text": text}]
+
+
+def test_srt_literal_sound_labels_and_formatting(tmp_path: Path) -> None:
+    path = tmp_path / "음향.srt"
+    path.write_text(
+        "1\n00:00:02 --> 00:00:05,125\n<DOOR OPENS>\n\n"
+        "2\n00:00:05.5 --> 00:00:08\n"
+        '<font color="red"><B>문</B></font><br />&lt;i&gt; &amp; <I KNOW!>\n',
+        encoding="utf-8",
+    )
+    result = json.loads(read_transcript(str(path), format="json"))
+    assert result["cues"] == [
+        {"start_ms": 2000, "end_ms": 5125, "text": "<DOOR OPENS>"},
+        {"start_ms": 5500, "end_ms": 8000, "text": "문\n<i> & <I KNOW!>"},
+    ]
+
+
+@pytest.mark.parametrize("timing", [
+    "00:00:07 --> 00:00:06", "00:60:00 --> 01:01:00", "00:00:02, --> 00:00:03",
+])
+def test_invalid_srt_intervals_raise(tmp_path: Path, timing: str) -> None:
+    path = tmp_path / "invalid.srt"
+    path.write_text(f"1\n{timing}\n본문", encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid SRT"):
+        inspect_subtitles(str(path))
+
+
 @pytest.mark.parametrize("suffix", [".smi", ".srt", ".txt"])
 def test_unreadable_subtitle_file_has_an_error(tmp_path: Path, suffix: str) -> None:
     path = tmp_path / f"broken{suffix}"

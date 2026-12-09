@@ -5,6 +5,7 @@ from __future__ import annotations
 import codecs
 import re
 from dataclasses import dataclass
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from stat import S_ISREG
@@ -57,9 +58,11 @@ class _Sami(HTMLParser):
             self.names.setdefault(key, self.track)
             text = _clean("".join(self.parts))
             # Several P elements at one SYNC can form a multi-line cue.
-            if text and self.paragraphs.get(key):
-                text = self.paragraphs[key] + "\n" + text
-            self.paragraphs[key] = text
+            if text:
+                previous = self.paragraphs.get(key)
+                self.paragraphs[key] = previous + "\n" + text if previous else text
+            else:
+                self.paragraphs.setdefault(key, "")
         self.parts.clear()
         self.track = None
 
@@ -93,7 +96,7 @@ class _Sami(HTMLParser):
         elif self.time is not None and tag == "p":
             self._end_paragraph()
             attributes = dict(attrs)
-            name = attributes.get("class") or attributes.get("id") or "default"
+            name = attributes.get("class") or attributes.get("lang") or attributes.get("id") or "default"
             self.track = name.strip().split()[0] if name.strip() else "default"
         elif self.track is not None and tag == "br":
             self.parts.append("\n")
@@ -123,8 +126,15 @@ class _Sami(HTMLParser):
         return {name: cues for name, cues in self.tracks.items() if cues}
 
 
-_TIMESTAMP = r"(\d+):([0-5]\d):([0-5]\d)[,.](\d{1,3})"
+_TIMESTAMP = r"(\d+):([0-5]\d):([0-5]\d)(?:[,.](\d{1,3}))?"
 _SRT_TIME = re.compile(rf"\s*{_TIMESTAMP}\s*-->\s*{_TIMESTAMP}(?:\s+.*)?\s*")
+# Match known SubRip styling only. Angle brackets are also used for sound
+# descriptions and speaker labels, and those are part of the transcript.
+_SRT_MARKUP = re.compile(
+    r"""<(?P<closing>/)?(?P<tag>b|i|u|s|strike|font|br|em|strong|span|sub|sup|small|big)"""
+    r"""(?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))*\s*/?>""",
+    re.IGNORECASE,
+)
 
 
 def _milliseconds(parts: tuple[str, ...]) -> int:
@@ -132,17 +142,11 @@ def _milliseconds(parts: tuple[str, ...]) -> int:
     return ((int(hours) * 60 + int(minutes)) * 60 + int(seconds)) * 1000 + int(fraction.ljust(3, "0"))
 
 
-class _SubRipText(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.parts: list[str] = []
+def _srt_text(lines: list[str]) -> str:
+    def replace_tag(match: re.Match) -> str:
+        return "\n" if match["tag"].lower() == "br" and not match["closing"] else ""
 
-    def handle_data(self, data: str) -> None:
-        self.parts.append(data)
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "br":
-            self.parts.append("\n")
+    return _clean(unescape(_SRT_MARKUP.sub(replace_tag, "\n".join(lines))))
 
 
 def _srt(text: str) -> dict[str, list[Cue]]:
@@ -154,14 +158,11 @@ def _srt(text: str) -> dict[str, list[Cue]]:
         timing = _SRT_TIME.fullmatch(lines[0]) if lines else None
         if not timing:
             raise ValueError(f"Invalid SRT timing in block {number}.")
-        groups = timing.groups()
+        groups = timing.groups(default="0")
         start, end = _milliseconds(groups[:4]), _milliseconds(groups[4:])
         if end <= start:
             raise ValueError(f"Invalid SRT interval in block {number}: end must be after start.")
-        parser = _SubRipText()
-        parser.feed("\n".join(lines[1:]))
-        parser.close()
-        content = _clean("".join(parser.parts))
+        content = _srt_text(lines[1:])
         if content:
             cues.append(Cue(start, end, content))
     return {"default": sorted(cues, key=lambda cue: cue.start_ms)} if cues else {}

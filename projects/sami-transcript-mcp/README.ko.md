@@ -6,16 +6,16 @@
 
 ## 실행 및 Claude Code 연동
 
-uv를 설치한 뒤 다음 명령으로 GitHub v0.1.1 릴리스 휠을 실행합니다. 서버는 표준 입력과 출력으로 MCP 메시지를 주고받습니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+uv를 설치한 뒤 다음 명령으로 GitHub v0.1.2 릴리스 휠을 실행합니다. 서버는 표준 입력과 출력으로 MCP 메시지를 주고받습니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.1/sami_transcript_mcp-0.1.1-py3-none-any.whl sami-transcript-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.2/sami_transcript_mcp-0.1.2-py3-none-any.whl sami-transcript-mcp
 ```
 
 Claude Code가 서버를 자동으로 시작하도록 등록하려면 아래 명령을 사용하세요.
 
 ```sh
-claude mcp add --transport stdio sami-transcript-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.1/sami_transcript_mcp-0.1.1-py3-none-any.whl sami-transcript-mcp
+claude mcp add --transport stdio sami-transcript-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.2/sami_transcript_mcp-0.1.2-py3-none-any.whl sami-transcript-mcp
 ```
 
 ## Claude Desktop 연동
@@ -29,7 +29,7 @@ claude mcp add --transport stdio sami-transcript-mcp -- uvx --from https://githu
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.1/sami_transcript_mcp-0.1.1-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.2/sami_transcript_mcp-0.1.2-py3-none-any.whl",
         "sami-transcript-mcp"
       ]
     }
@@ -47,9 +47,9 @@ claude mcp add --transport stdio sami-transcript-mcp -- uvx --from https://githu
 
 세 도구 모두 `file_path`를 받으며 자막 파일당 최대 32 MiB까지 처리합니다. 읽기와 검색에서 `track`을 생략하면 자막 내용이 있는 첫 번째 트랙을 선택합니다. SRT의 트랙 이름은 `default`입니다. 종료 시각을 알 수 없는 SAMI 자막은 JSON에서 `end_ms`가 `null`입니다. UTF-8, BOM이 있는 UTF-16, CP949를 지원합니다.
 
-SAMI는 문단의 `class`, `lang`, `id` 순으로 트랙 이름을 찾습니다. 트랙별로 표시 시간을 계산하므로 영어 자막만 지우는 시점에도 한국어 자막은 다음 한국어 자막 변경 시점까지 유지됩니다.
+SAMI는 문단의 `class`, `lang`, `id` 순으로 트랙 이름을 찾습니다. 각 트랙 안에서 시각이 순서대로 나오면 여러 언어를 번갈아 적거나 한 언어를 끝까지 적은 뒤 다음 언어를 시작할 수 있습니다. 빈 자막 문단은 해당 트랙만 지웁니다. 문단 없이 `&nbsp;`만 들어 있는 `SYNC`는 그전에 표시되던 모든 트랙의 자막을 지웁니다. 같은 시각에 시작하는 새 자막은 표시합니다.
 
-SRT는 정수 초 단위 시각과 쉼표 또는 마침표로 소수점을 표기한 시각을 읽습니다. `<DOOR OPENS>`처럼 꺾쇠로 둘러싼 소리 설명과 줄바꿈은 보존하고, `<i>`와 `<font>` 등의 서식 태그는 제거합니다.
+SRT는 정수 초 단위 시각과 쉼표 또는 마침표로 소수점을 표기한 시각을 읽습니다. 자막 사이에 빈 줄이 없어도 다음 시간 표시 줄에서 새 자막을 시작하며, 대사 안의 빈 줄은 보존합니다. 다음 시간 표시 줄 바로 앞에 정수 하나만 있는 줄은 새 자막의 번호로 읽습니다. `<DOOR OPENS>`처럼 꺾쇠로 둘러싼 소리 설명은 유지하고, `<i>`와 `<font>` 등의 서식 태그는 제거합니다.
 
 ## 이중 언어 워크숍 자막 예제
 

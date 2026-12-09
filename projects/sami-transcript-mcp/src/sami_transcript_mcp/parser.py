@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import codecs
 import re
+from bisect import bisect_right
+from collections.abc import Iterator
 from dataclasses import dataclass
 from html import unescape
 from html.parser import HTMLParser
@@ -40,7 +42,7 @@ def _clean(text: str) -> str:
 
 
 class _Sami(HTMLParser):
-    """Process each track independently: only its next event closes a cue."""
+    """Build each track in event order, then apply unattributed caption clears."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -51,6 +53,9 @@ class _Sami(HTMLParser):
         self.names: dict[str, str] = {}
         self.tracks: dict[str, list[Cue]] = {}
         self.active: dict[str, tuple[int, str]] = {}
+        self.last_times: dict[str, int] = {}
+        self.bare_nbsp = False
+        self.global_clears: set[int] = set()
 
     def _end_paragraph(self) -> None:
         if self.track is not None:
@@ -70,8 +75,16 @@ class _Sami(HTMLParser):
         if self.time is None:
             return
         self._end_paragraph()
+        if self.bare_nbsp and not self.paragraphs:
+            self.global_clears.add(self.time)
+        self.bare_nbsp = False
         for key, text in self.paragraphs.items():
             name = self.names[key]
+            if self.time < self.last_times.get(key, 0):
+                raise ValueError(
+                    f"Invalid SAMI SYNC: timestamps must be in reading order within track {name!r}."
+                )
+            self.last_times[key] = self.time
             previous = self.active.pop(key, None)
             if previous is not None:
                 start, prior_text = previous
@@ -88,11 +101,8 @@ class _Sami(HTMLParser):
             start = (attributes.get("start") or "").strip()
             if not start.isascii() or not start.isdecimal():
                 raise ValueError("Invalid SAMI SYNC: Start must be a nonnegative millisecond value.")
-            time = int(start)
-            if self.time is not None and time < self.time:
-                raise ValueError("Invalid SAMI SYNC: timestamps must be in reading order.")
             self._end_sync()
-            self.time = time
+            self.time = int(start)
         elif self.time is not None and tag == "p":
             self._end_paragraph()
             attributes = dict(attrs)
@@ -113,6 +123,8 @@ class _Sami(HTMLParser):
             return
         if self.track is None:
             if not data.strip():
+                if "\xa0" in data:
+                    self.bare_nbsp = True
                 return
             self.track = "default"
         # Physical newlines are whitespace in SAMI HTML. BR carries the break.
@@ -123,11 +135,21 @@ class _Sami(HTMLParser):
         self._end_sync()
         for key, (start, text) in self.active.items():
             self.tracks[self.names[key]].append(Cue(start, None, text))
+        if self.global_clears:
+            # Language streams can be serialized in groups. A global clear may
+            # appear before or after the track it affects in the source file.
+            clears = sorted(self.global_clears)
+            for cues in self.tracks.values():
+                for i, cue in enumerate(cues):
+                    index = bisect_right(clears, cue.start_ms)
+                    if index < len(clears) and (cue.end_ms is None or clears[index] < cue.end_ms):
+                        cues[i] = Cue(cue.start_ms, clears[index], cue.text)
         return {name: cues for name, cues in self.tracks.items() if cues}
 
 
 _TIMESTAMP = r"(\d+):([0-5]\d):([0-5]\d)(?:[,.](\d{1,3}))?"
-_SRT_TIME = re.compile(rf"\s*{_TIMESTAMP}\s*-->\s*{_TIMESTAMP}(?:\s+.*)?\s*")
+_SRT_TIME = re.compile(rf"\s*{_TIMESTAMP}\s*-->\s*{_TIMESTAMP}(?:\.|\s+.*)?\s*")
+_SRT_CLOCK_ARROW = re.compile(r"\s*\d+:\d+:[\d.,]+\s*-->\s*")
 # Match known SubRip styling only. Angle brackets are also used for sound
 # descriptions and speaker labels, and those are part of the transcript.
 _SRT_MARKUP = re.compile(
@@ -149,20 +171,49 @@ def _srt_text(lines: list[str]) -> str:
     return _clean(unescape(_SRT_MARKUP.sub(replace_tag, "\n".join(lines))))
 
 
+def _srt_blocks(text: str) -> Iterator[tuple[re.Match, list[str]]]:
+    """A timing line starts a cue. Blank lines can also occur inside dialogue."""
+    timing = None
+    lines: list[str] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        next_timing = _SRT_TIME.fullmatch(line)
+        if next_timing is None:
+            clock_arrow = _SRT_CLOCK_ARROW.match(line)
+            if clock_arrow:
+                numbered = bool(lines and lines[-1].strip().isdecimal())
+                if numbered or re.match(r"\d+:\d+:", line[clock_arrow.end():]):
+                    raise ValueError(f"Invalid SRT timing at line {number}.")
+            lines.append(line)
+            continue
+
+        # Some exports put a blank line between the index and its timing.
+        # A number attached to the previous dialogue before a blank is text.
+        adjacent = bool(lines and lines[-1].strip())
+        while lines and not lines[-1].strip():
+            lines.pop()
+        separated = len(lines) > 1 and not lines[-2].strip()
+        if lines and lines[-1].strip().isdecimal() and (adjacent or timing is None or separated):
+            lines.pop()
+        if timing is not None:
+            yield timing, lines
+        elif any(line.strip() for line in lines):
+            raise ValueError("Invalid SRT timing in block 1.")
+        timing = next_timing
+        lines = []
+
+    if timing is None:
+        raise ValueError("Invalid SRT timing in block 1.")
+    yield timing, lines
+
+
 def _srt(text: str) -> dict[str, list[Cue]]:
     cues = []
-    for number, block in enumerate(re.split(r"\n[ \t]*\n+", text.strip()), 1):
-        lines = block.splitlines()
-        if lines and lines[0].strip().isdecimal():
-            lines.pop(0)
-        timing = _SRT_TIME.fullmatch(lines[0]) if lines else None
-        if not timing:
-            raise ValueError(f"Invalid SRT timing in block {number}.")
+    for number, (timing, lines) in enumerate(_srt_blocks(text), 1):
         groups = timing.groups(default="0")
         start, end = _milliseconds(groups[:4]), _milliseconds(groups[4:])
         if end <= start:
             raise ValueError(f"Invalid SRT interval in block {number}: end must be after start.")
-        content = _srt_text(lines[1:])
+        content = _srt_text(lines)
         if content:
             cues.append(Cue(start, end, content))
     return {"default": sorted(cues, key=lambda cue: cue.start_ms)} if cues else {}

@@ -6,16 +6,16 @@ Read and search local SAMI (`.smi`, `.sami`) and SubRip (`.srt`) subtitles from 
 
 ## Run with uv and Claude Code
 
-Install uv, then run the v0.1.1 GitHub release wheel. The server communicates over standard input and output. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+Install uv, then run the v0.1.2 GitHub release wheel. The server communicates over standard input and output. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.1/sami_transcript_mcp-0.1.1-py3-none-any.whl sami-transcript-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.2/sami_transcript_mcp-0.1.2-py3-none-any.whl sami-transcript-mcp
 ```
 
 To have Claude Code launch the server, register it in your project.
 
 ```sh
-claude mcp add --transport stdio sami-transcript-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.1/sami_transcript_mcp-0.1.1-py3-none-any.whl sami-transcript-mcp
+claude mcp add --transport stdio sami-transcript-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.2/sami_transcript_mcp-0.1.2-py3-none-any.whl sami-transcript-mcp
 ```
 
 ## Claude Desktop
@@ -29,7 +29,7 @@ In **Settings → Developer → Edit Config**, add this entry to `mcpServers` in
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.1/sami_transcript_mcp-0.1.1-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/sami-transcript-mcp-v0.1.2/sami_transcript_mcp-0.1.2-py3-none-any.whl",
         "sami-transcript-mcp"
       ]
     }
@@ -47,9 +47,9 @@ In **Settings → Developer → Edit Config**, add this entry to `mcpServers` in
 
 All three tools take `file_path` and accept subtitle files up to 32 MiB. If `track` is omitted for reading or searching, the first track containing text is selected. SRT uses the track name `default`. A SAMI cue with no known end has `end_ms: null` in JSON. The server supports UTF-8, UTF-16 with a BOM, and CP949.
 
-SAMI track names come from the paragraph’s `class`, then its `lang` or `id`. Each track has its own timeline, so clearing an English caption leaves a Korean caption visible until its next event.
+SAMI track names come from the paragraph’s `class`, then its `lang` or `id`. Events must be in time order within each track. The file can interleave languages or store a complete track before starting another. An empty caption paragraph clears its own track. A `SYNC` containing only a bare `&nbsp;` and no paragraph clears previously visible captions across all tracks. A new caption can start at that same time.
 
-SRT accepts whole-second timestamps and fractional seconds with a comma or period. The transcript keeps literal sound descriptions such as `<DOOR OPENS>`, removes common formatting tags such as `<i>` and `<font>`, and preserves line breaks.
+SRT accepts whole-second timestamps and fractional seconds with a comma or period. A timing line starts a cue even when the preceding cue has no blank separator. Blank lines inside the dialogue are preserved. A line containing only an integer directly before the next timing line is read as its cue number. The transcript keeps literal sound descriptions such as `<DOOR OPENS>` and strips common formatting tags such as `<i>` and `<font>`.
 
 ## Bilingual workshop example
 

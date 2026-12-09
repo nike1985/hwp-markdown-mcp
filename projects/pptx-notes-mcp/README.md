@@ -6,16 +6,16 @@ Read the speaker notes in a local PowerPoint presentation (`.pptx`) from Claude 
 
 ## Run with uv and Claude Code
 
-Install uv, then run the v0.1.0 GitHub release wheel. The server communicates over standard input and output. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+Install uv, then run the v0.1.1 GitHub release wheel. The server communicates over standard input and output. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.0/pptx_notes_mcp-0.1.0-py3-none-any.whl pptx-notes-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.1/pptx_notes_mcp-0.1.1-py3-none-any.whl pptx-notes-mcp
 ```
 
 To have Claude Code launch the server, register it in your project.
 
 ```sh
-claude mcp add --transport stdio pptx-notes-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.0/pptx_notes_mcp-0.1.0-py3-none-any.whl pptx-notes-mcp
+claude mcp add --transport stdio pptx-notes-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.1/pptx_notes_mcp-0.1.1-py3-none-any.whl pptx-notes-mcp
 ```
 
 ## Claude Desktop
@@ -29,7 +29,7 @@ In **Settings → Developer → Edit Config**, add this entry to `mcpServers` in
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.0/pptx_notes_mcp-0.1.0-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/pptx-notes-mcp-v0.1.1/pptx_notes_mcp-0.1.1-py3-none-any.whl",
         "pptx-notes-mcp"
       ]
     }
@@ -46,6 +46,8 @@ In **Settings → Developer → Edit Config**, add this entry to `mcpServers` in
 | `search_slide_notes` | Slides whose speaker notes contain `query`, ignoring case, with their titles and complete notes. `truncated` indicates further matches. |
 
 All three tools take `file_path` and accept presentations up to 64 MiB on disk and 256 MiB after decompression. The notes field contains only the speaker-notes body. The slide title is provided separately as context. Text on the slide canvas and notes-page footers are excluded from searches.
+
+Search ignores case and matches equivalent Unicode spellings. For example, searching for `질문` finds the word even when the presentation stores its syllables as separate Hangul jamo. The returned notes preserve the original text.
 
 In `read_slide_notes`, `start_slide` and `end_slide` are inclusive and start at 1. The result includes slides with empty notes. Both reading and searching include hidden slides by default. Set `include_hidden` to `false` to skip them and retain the deck's original slide numbers.
 

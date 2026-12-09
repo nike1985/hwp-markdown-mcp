@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from unicodedata import normalize
 
 import pytest
 from pptx import Presentation
@@ -58,6 +59,22 @@ def test_search_only_speaker_notes():
     # The visible body, slide title and printable notes-page footer are all separate.
     for query in ("좌석 수", "마무리", "배포용 꼬리말"):
         assert search_slide_notes(str(SAMPLE), query) == {"matches": [], "truncated": False}
+
+
+@pytest.mark.parametrize(("stored", "typed"), [("NFD", "NFC"), ("NFC", "NFD")])
+def test_search_matches_canonical_unicode_and_preserves_original_notes(tmp_path, stored, typed):
+    path = tmp_path / "다국어.pptx"
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    notes = normalize(stored, "질문 · Café · Straße · ①")
+    slide.notes_slide.notes_text_frame.text = notes
+    deck.save(path)
+    expected = {"slide_number": 1, "title": "", "notes": notes, "hidden": False}
+    for phrase in ("질문", "CAFÉ", "STRASSE"):
+        result = search_slide_notes(str(path), normalize(typed, phrase))
+        assert result == {"matches": [expected], "truncated": False}
+    for distinct in ("CAFE", "1"):
+        assert search_slide_notes(str(path), distinct)["matches"] == []
 
 
 def test_reordered_slides_follow_presentation_order(tmp_path):

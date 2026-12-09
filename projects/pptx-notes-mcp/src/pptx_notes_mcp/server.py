@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import asdict
 from html import escape
+from unicodedata import normalize
 
 from mcp.server.fastmcp import FastMCP
 
@@ -90,6 +91,11 @@ def read_slide_notes(
     return json.dumps({"slides": [asdict(s) for s in slides], "truncated": truncated}, ensure_ascii=False)
 
 
+def _search_key(text: str) -> str:
+    # Canonical caseless matching, recomposed so an accent stays part of its letter.
+    return normalize("NFC", normalize("NFD", text).casefold())
+
+
 @mcp.tool()
 def search_slide_notes(
     file_path: str, query: str, include_hidden: bool = True, limit: int = 20
@@ -97,10 +103,10 @@ def search_slide_notes(
     """Find slides whose speaker notes contain a literal, case-insensitive substring."""
     if not query.strip():
         raise ValueError("query must contain non-whitespace text.")
-    needle = query.casefold()
+    needle = _search_key(query)
     deck = load_presentation(file_path)
     slides, truncated = _page(
-        (s for s in deck.slides if (include_hidden or not s.hidden) and needle in s.notes.casefold()),
+        (s for s in deck.slides if (include_hidden or not s.hidden) and needle in _search_key(s.notes)),
         limit,
     )
     return {"matches": [asdict(s) for s in slides], "truncated": truncated}

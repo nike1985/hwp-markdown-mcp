@@ -8,8 +8,8 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
-/dist/
-/build/
+dist/
+build/
 .env
 .DS_Store
 Thumbs.db

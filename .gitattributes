@@ -1,0 +1,3 @@
+# Preserve the original bytes of the CP949 example files in every checkout.
+projects/kdata-csv-mcp/examples/library.csv binary
+projects/sami-transcript-mcp/examples/workshop.smi binary

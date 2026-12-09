@@ -73,6 +73,13 @@ For example, the JSON result for a document containing one two-column table has 
 [[["항목", "수량"], ["연필", "3"]]]
 ```
 
+## Related tools
+
+Two related local MCP servers ship independently from this repository.
+
+- [kdata-csv-mcp](projects/kdata-csv-mcp/README.md) reads Korean CSV and TSV files, including CP949 exports, and previews or searches rows without dropping leading zeros.
+- [sami-transcript-mcp](projects/sami-transcript-mcp/README.md) reads Korean SAMI and SRT subtitles and returns searchable, timestamped cues by language track.
+
 ## Development
 
 ```sh

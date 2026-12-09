@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kdata-csv-mcp"
+version = "0.1.0"
+description = "Read, search, and preview Korean CSV and TSV files over MCP."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "nike1985" }]
+keywords = ["csv", "tsv", "cp949", "korean", "mcp"]
+dependencies = ["mcp>=1.12,<2"]
+
+[project.urls]
+Repository = "https://github.com/nike1985/hwp-markdown-mcp/tree/main/projects/kdata-csv-mcp"
+Issues = "https://github.com/nike1985/hwp-markdown-mcp/issues"
+
+[project.scripts]
+kdata-csv-mcp = "kdata_csv_mcp.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kdata_csv_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

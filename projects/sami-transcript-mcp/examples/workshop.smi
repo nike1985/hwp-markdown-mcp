@@ -1,0 +1,25 @@
+<SAMI>
+<HEAD>
+<TITLE>녹음 워크숍 - 드라이·웻 신호</TITLE>
+<STYLE TYPE="text/css">
+<!--
+.KRCC { Name: 한국어; lang: ko-KR; SAMIType: CC; }
+.ENCC { Name: English; lang: en-US; SAMIType: CC; }
+-->
+</STYLE>
+</HEAD>
+<BODY>
+<SYNC Start=1000>
+<P Class=KRCC>오늘은 소리를 기록합니다.
+<P Class=ENCC>Today we record sound.
+<SYNC Start=2000>
+<P Class=KRCC>마이크를 켜고<br>녹음을 시작하세요.
+<P Class=ENCC>Turn on the mic<br>and start recording.
+<SYNC Start=3000>
+<P Class=KRCC>&nbsp;
+<P Class=ENCC>&nbsp;
+<SYNC Start=4500>
+<P Class=KRCC>녹음 파일을 저장하세요.
+<P Class=ENCC>Save the recording.
+</BODY>
+</SAMI>

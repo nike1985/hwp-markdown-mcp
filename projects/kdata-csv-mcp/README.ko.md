@@ -6,16 +6,16 @@
 
 ## 실행 및 Claude Code 연동
 
-uv를 설치한 뒤 다음 명령으로 GitHub v0.1.0 릴리스 휠을 실행합니다. 서버는 표준 입력과 출력으로 MCP 메시지를 주고받습니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+uv를 설치한 뒤 다음 명령으로 GitHub v0.1.1 릴리스 휠을 실행합니다. 서버는 표준 입력과 출력으로 MCP 메시지를 주고받습니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.0/kdata_csv_mcp-0.1.0-py3-none-any.whl kdata-csv-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.1/kdata_csv_mcp-0.1.1-py3-none-any.whl kdata-csv-mcp
 ```
 
 Claude Code가 서버를 자동으로 시작하도록 등록하려면 아래 명령을 사용하세요.
 
 ```sh
-claude mcp add --transport stdio kdata-csv-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.0/kdata_csv_mcp-0.1.0-py3-none-any.whl kdata-csv-mcp
+claude mcp add --transport stdio kdata-csv-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.1/kdata_csv_mcp-0.1.1-py3-none-any.whl kdata-csv-mcp
 ```
 
 ## Claude Desktop 연동
@@ -29,7 +29,7 @@ claude mcp add --transport stdio kdata-csv-mcp -- uvx --from https://github.com/
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.0/kdata_csv_mcp-0.1.0-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/kdata-csv-mcp-v0.1.1/kdata_csv_mcp-0.1.1-py3-none-any.whl",
         "kdata-csv-mcp"
       ]
     }
@@ -46,6 +46,8 @@ claude mcp add --transport stdio kdata-csv-mcp -- uvx --from https://github.com/
 | `search_csv` | 지정한 문자열을 포함한 행과 1부터 세는 데이터 행 번호를 반환합니다. 전체 열에서 찾거나 고유한 열 이름을 정확하게 지정할 수 있습니다. `truncated`가 참이면 일치하는 행이 더 있습니다. |
 
 세 도구 모두 `file_path`를 받습니다. UTF-8, CP949(EUC-KR 포함), BOM이 있는 UTF-16을 자동 감지합니다. `encoding` 또는 `delimiter`로 인코딩과 구분자를 직접 지정할 수 있습니다(예: `"cp949"`, `"tab"`). 미리보기와 검색의 `limit`은 1부터 1,000까지입니다.
+
+Markdown 미리보기는 요청한 페이지까지만 레코드를 파싱합니다. 인코딩을 판별할 때는 파일 끝까지 읽을 수 있습니다. JSON 미리보기는 정확한 `total_rows`를 구하기 위해 전체 레코드를 읽습니다. 데이터를 반환하지 않고 파일 전체를 점검하려면 `inspect_csv`를 사용하세요.
 
 ## 도서관 목록 예제
 

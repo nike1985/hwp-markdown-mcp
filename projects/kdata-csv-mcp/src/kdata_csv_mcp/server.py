@@ -74,14 +74,16 @@ def preview_csv(
     with open_table(file_path, encoding, delimiter) as table:
         rows = []
         total = 0
-        for row in table.rows:
-            if offset <= total < offset + limit:
+        for total, row in enumerate(table.rows, start=1):
+            if total > offset:
                 rows.append(row)
-            total += 1
-        if format == "json":
-            return json.dumps({"columns": table.columns, "rows": rows, "offset": offset,
-                               "total_rows": total}, ensure_ascii=False)
-        return _markdown(table.columns, rows)
+                if len(rows) == limit:
+                    break
+        if format == "markdown":
+            return _markdown(table.columns, rows)
+        total += sum(1 for _ in table.rows)
+        return json.dumps({"columns": table.columns, "rows": rows, "offset": offset,
+                           "total_rows": total}, ensure_ascii=False)
 
 
 @mcp.tool(annotations=_READ_ONLY)

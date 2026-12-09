@@ -71,13 +71,12 @@ def _delimiter(stream: io.TextIOWrapper, requested: str, path: Path) -> str:
 
     sample = stream.read(32 * 1024)
     stream.seek(0)
-    # A quoted delimiter belongs to the field. Compare parsed header widths
-    # as a fallback when Sniffer has insufficient consistent rows (ragged CSVs).
-    widths = {}
-    for delimiter in (",", "\t", ";"):
-        candidate = csv.reader(io.StringIO(sample, newline=""), delimiter=delimiter)
-        header = next((row for row in candidate if row), [])
-        widths[delimiter] = len(header)
+    # Parse each candidate so punctuation inside a quoted header stays in its field.
+    readers = {}
+    for separator in (",", "\t", ";"):
+        reader = csv.reader(io.StringIO(sample, newline=""), delimiter=separator)
+        readers[separator] = (row for row in reader if row)
+    widths = {separator: len(next(rows, [])) for separator, rows in readers.items()}
     candidates = [char for char, width in widths.items() if width > 1]
     if not candidates:
         candidates = list(widths)
@@ -87,7 +86,17 @@ def _delimiter(stream: io.TextIOWrapper, requested: str, path: Path) -> str:
         return csv.Sniffer().sniff(sample, delimiters="".join(candidates)).delimiter
     except csv.Error:
         fallback = "\t" if path.suffix.lower() == ".tsv" else ","
-        return max(candidates, key=lambda char: (widths[char], char == fallback))
+        if not any(width > 1 for width in widths.values()):
+            return fallback
+        # Ragged input can defeat Sniffer. A comma in a semicolon-delimited
+        # header is weak evidence if no data records have that header's width.
+        scores = {}
+        for separator in candidates:
+            sizes = [len(row) for row in readers[separator]]
+            width = widths[separator]
+            agreement = sizes.count(width) / len(sizes) if sizes else 0
+            scores[separator] = (agreement, width, separator == fallback)
+        return max(candidates, key=scores.__getitem__)
 
 
 @contextmanager

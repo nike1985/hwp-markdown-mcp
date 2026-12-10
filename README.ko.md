@@ -4,6 +4,12 @@
 
 `hwp-markdown-mcp`는 Claude를 비롯한 MCP 클라이언트에서 한글 문서를 읽을 수 있게 해 주는 로컬 MCP(Model Context Protocol) 서버입니다. 문서 경로를 지정해 본문을 Markdown으로 변환하거나, 표만 추출하거나, 문서 정보를 조회할 수 있습니다.
 
+## 샘플로 바로 확인하기
+
+1. [데스크톱 확장 파일](https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp-markdown-mcp.mcpb)을 받습니다. Claude Desktop에서 **설정 → 데스크톱 앱 → 확장 관리 → 고급 설정 → 확장 설치**를 열고 내려받은 파일을 선택하세요. 처음 실행하면 uv가 잠금 파일에 지정된 의존성을 내려받습니다. [Claude Desktop 공식 안내](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+2. [분기 보고서 샘플](https://raw.githubusercontent.com/nike1985/hwp-markdown-mcp/v0.1.1/examples/quarterly-report.hwpx)을 내려받고 Claude에 “`extract_hwp_tables`로 이 파일의 표를 JSON으로 꺼내 줘”라고 요청하세요. 파일의 로컬 절대 경로를 함께 적습니다.
+3. `자료 | 원본` 행의 금액이 `120`이고, `비고` 셀에 줄바꿈이 남는지 확인하세요. [기대하는 Markdown 결과](examples/quarterly-report.md)
+
 ## 지원 문서
 
 - **HWPX (`.hwpx`)** — Python 표준 라이브러리로 문서 패키지 안의 XML을 읽습니다. 문단, 스타일로 구분할 수 있는 제목과 목록, 표를 문서에 나오는 순서대로 변환합니다.
@@ -14,10 +20,10 @@ HWP 본문은 구역당 최대 64 MiB까지, HWPX는 읽어 들이는 XML의 압
 
 ## uv로 실행하기
 
-`uvx`가 포함된 uv를 설치한 뒤 다음 명령을 실행합니다. GitHub의 v0.1.0 릴리스 휠을 내려받아 별도 환경에서 서버를 시작합니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+`uvx`가 포함된 uv를 설치한 뒤 다음 명령을 실행합니다. GitHub의 v0.1.1 릴리스 휠을 내려받아 별도 환경에서 서버를 시작합니다. [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.0/hwp_markdown_mcp-0.1.0-py3-none-any.whl hwp-markdown-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp_markdown_mcp-0.1.1-py3-none-any.whl hwp-markdown-mcp
 ```
 
 서버는 표준 입력과 출력으로 MCP 메시지를 주고받으며 클라이언트 연결을 기다립니다. 아래와 같이 연동하면 클라이언트가 서버를 자동으로 실행합니다. 로컬 소스에서 실행하려면 프로젝트 폴더에서 다음 명령을 사용하세요.
@@ -38,7 +44,7 @@ uv run hwp-markdown-mcp
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.0/hwp_markdown_mcp-0.1.0-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp_markdown_mcp-0.1.1-py3-none-any.whl",
         "hwp-markdown-mcp"
       ]
     }
@@ -53,7 +59,7 @@ Desktop이 `uvx`를 찾지 못하면 `command`에 `uvx` 실행 파일의 절대 
 Claude Code를 사용할 프로젝트에서 다음 명령으로 서버를 등록하고 연결 상태를 확인합니다.
 
 ```sh
-claude mcp add --transport stdio hwp-markdown-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.0/hwp_markdown_mcp-0.1.0-py3-none-any.whl hwp-markdown-mcp
+claude mcp add --transport stdio hwp-markdown-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp_markdown_mcp-0.1.1-py3-none-any.whl hwp-markdown-mcp
 claude mcp get hwp-markdown-mcp
 ```
 

@@ -4,6 +4,12 @@
 
 `hwp-markdown-mcp` is a local Model Context Protocol (MCP) server that lets Claude and other MCP clients read Korean Hangul Word Processor documents. Give the client a file path to convert the document to Markdown, extract its tables, or inspect its metadata.
 
+## Try it with a sample document
+
+1. Download the [desktop extension](https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp-markdown-mcp.mcpb). In Claude Desktop, open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension** and select the downloaded file. The extension uses the uv runtime and downloads its locked dependencies on first launch. [Claude Desktop instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+2. Save the [quarterly report sample](https://raw.githubusercontent.com/nike1985/hwp-markdown-mcp/v0.1.1/examples/quarterly-report.hwpx) to your computer. In Claude, ask “Use `extract_hwp_tables` to return the table from this file as JSON” and give its absolute local path.
+3. Compare the result with the report. The amount in the row labeled `자료 | 원본` is `120`. [Expected Markdown](examples/quarterly-report.md)
+
 ## Supported documents
 
 - **HWPX (`.hwpx`)** — Reads the XML inside the document package using the Python standard library. Paragraphs, headings and lists with recognizable styles, and tables appear in reading order.
@@ -14,10 +20,10 @@ The parser accepts up to 64 MiB per HWP body section. For HWPX, the XML files it
 
 ## Run with uv
 
-Install uv, which includes `uvx`. The following command runs the wheel from the v0.1.0 GitHub release in an isolated environment. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+Install uv, which includes `uvx`. The following command runs the wheel from the v0.1.1 GitHub release in an isolated environment. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.0/hwp_markdown_mcp-0.1.0-py3-none-any.whl hwp-markdown-mcp
+uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp_markdown_mcp-0.1.1-py3-none-any.whl hwp-markdown-mcp
 ```
 
 The server uses standard input and output for MCP and waits for a client. The configurations below launch it automatically. To run from a local source checkout, open a terminal in the project directory and run
@@ -38,7 +44,7 @@ Open **Settings → Developer → Edit Config**. Add `hwp-markdown-mcp` to `mcpS
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.0/hwp_markdown_mcp-0.1.0-py3-none-any.whl",
+        "https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp_markdown_mcp-0.1.1-py3-none-any.whl",
         "hwp-markdown-mcp"
       ]
     }
@@ -53,7 +59,7 @@ If Desktop cannot find `uvx`, set `command` to the absolute path to the `uvx` ex
 Register the server in the project where you use Claude Code and check its status.
 
 ```sh
-claude mcp add --transport stdio hwp-markdown-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.0/hwp_markdown_mcp-0.1.0-py3-none-any.whl hwp-markdown-mcp
+claude mcp add --transport stdio hwp-markdown-mcp -- uvx --from https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp_markdown_mcp-0.1.1-py3-none-any.whl hwp-markdown-mcp
 claude mcp get hwp-markdown-mcp
 ```
 

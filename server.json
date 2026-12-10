@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nike1985/hwp-markdown-mcp",
+  "title": "HWP Markdown MCP",
+  "description": "Read Korean HWP and HWPX files as Markdown, extract tables, and inspect document metadata.",
+  "repository": {
+    "url": "https://github.com/nike1985/hwp-markdown-mcp",
+    "source": "github"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/nike1985/hwp-markdown-mcp/releases/download/v0.1.1/hwp-markdown-mcp.mcpb",
+      "version": "0.1.1",
+      "fileSha256": "dec7c7032ec5532381007736362d14d002bbda0b17fc0c7e1f39dd6c0b8fe92e",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

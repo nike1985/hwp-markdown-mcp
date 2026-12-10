@@ -1,0 +1,28 @@
+{
+  "manifest_version": "0.4",
+  "name": "hwp-markdown-mcp",
+  "display_name": "HWP to Markdown",
+  "version": "0.1.1",
+  "description": "Read local Korean HWP and HWPX files as Markdown, extract their tables, and inspect document metadata.",
+  "author": {"name": "nike1985", "url": "https://github.com/nike1985"},
+  "repository": {"type": "git", "url": "https://github.com/nike1985/hwp-markdown-mcp"},
+  "support": "https://github.com/nike1985/hwp-markdown-mcp/issues",
+  "license": "MIT",
+  "server": {
+    "type": "uv",
+    "entry_point": "server/main.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "--locked", "server/main.py"]
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {"python": ">=3.10"}
+  },
+  "tools": [
+    {"name": "convert_hwp_to_markdown", "description": "Convert a local HWP or HWPX file to Markdown."},
+    {"name": "extract_hwp_tables", "description": "Return the document’s tables as Markdown or JSON."},
+    {"name": "get_hwp_info", "description": "Read the document’s metadata, size, paragraph count, and table count."}
+  ]
+}

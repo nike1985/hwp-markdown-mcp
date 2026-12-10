@@ -1,5 +1,5 @@
 name: Publish HWP MCP bundle
-run-name: ${{ inputs.phase }} HWP MCP bundle on ${{ github.ref_name }}
+run-name: ${{ inputs.phase }} HWP MCP bundle on ${{ inputs.tag || github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -11,10 +11,14 @@ on:
         options:
           - attach
           - register
+      tag:
+        description: Existing release tag when dispatching from main (e.g. v0.1.1)
+        type: string
+        required: false
 
 permissions: {}
 concurrency:
-  group: hwp-mcp-registry-${{ github.ref }}
+  group: hwp-mcp-registry-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -23,25 +27,42 @@ jobs:
     permissions:
       contents: read
     outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      commit: ${{ steps.check.outputs.commit }}
       sha256: ${{ steps.check.outputs.sha256 }}
       url: ${{ steps.check.outputs.url }}
       registry_url: ${{ steps.check.outputs.registry_url }}
     steps:
+      - name: Select a release tag
+        id: target
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == nike1985/hwp-markdown-mcp ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+            [[ -z "$INPUT_TAG" || "$INPUT_TAG" == "$tag" ]]
+          else
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+            tag="$INPUT_TAG"
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: refs/tags/${{ steps.target.outputs.tag }}
           persist-credentials: false
       - name: Check tagged project and Registry metadata
         id: check
+        env:
+          RELEASE_TAG: ${{ steps.target.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REPOSITORY" != nike1985/hwp-markdown-mcp || "$GITHUB_REF_TYPE" != tag ]]; then
-            echo 'Select the hwp-markdown-mcp version tag as the workflow ref.' >&2
-            exit 1
-          fi
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
-          [[ "$GITHUB_REF_NAME" == "v$version" ]]
-          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/hwp-markdown-mcp.mcpb"
+          [[ "$RELEASE_TAG" == "v$version" ]]
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/hwp-markdown-mcp.mcpb"
           jq -e --arg v "$version" --arg url "$url" '
             .name == "io.github.nike1985/hwp-markdown-mcp" and .version == $v and
             (.packages | length == 1) and (.packages[0] |
@@ -50,6 +71,7 @@ jobs:
           ' server.json >/dev/null
           name=$(jq -r '.name | @uri' server.json)
           {
+            echo "commit=$(git rev-parse HEAD)"
             echo "sha256=$(jq -r '.packages[0].fileSha256' server.json)"
             echo "url=$url"
             echo "registry_url=https://registry.modelcontextprotocol.io/v0.1/servers/$name/versions/$version"
@@ -62,10 +84,12 @@ jobs:
     permissions:
       contents: write
     env:
+      RELEASE_TAG: ${{ needs.metadata.outputs.tag }}
       EXPECTED_SHA: ${{ needs.metadata.outputs.sha256 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ needs.metadata.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -82,12 +106,12 @@ jobs:
         run: |
           set -euo pipefail
           asset=hwp-markdown-mcp.mcpb
-          gh release view "$GITHUB_REF_NAME" --json assets,isDraft > "$RUNNER_TEMP/release.json"
+          gh release view "$RELEASE_TAG" --json assets,isDraft > "$RUNNER_TEMP/release.json"
           if ! jq -e --arg name "$asset" '.assets | any(.name == $name)' "$RUNNER_TEMP/release.json" >/dev/null; then
             jq -e '.isDraft' "$RUNNER_TEMP/release.json" >/dev/null
-            gh release upload "$GITHUB_REF_NAME" "dist/$asset"
+            gh release upload "$RELEASE_TAG" "dist/$asset"
           fi
-          gh release download "$GITHUB_REF_NAME" -p "$asset" --dir "$RUNNER_TEMP"
+          gh release download "$RELEASE_TAG" -p "$asset" --dir "$RUNNER_TEMP"
           echo "$EXPECTED_SHA  $RUNNER_TEMP/$asset" | sha256sum --check
 
   register:
@@ -98,17 +122,21 @@ jobs:
       contents: read
       id-token: write
     env:
+      RELEASE_TAG: ${{ needs.metadata.outputs.tag }}
       EXPECTED_SHA: ${{ needs.metadata.outputs.sha256 }}
       BUNDLE_URL: ${{ needs.metadata.outputs.url }}
       REGISTRY_ENTRY: ${{ needs.metadata.outputs.registry_url }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ needs.metadata.outputs.commit }}
           persist-credentials: false
-      - name: Verify the anonymous download and its GitHub release digest
+      - name: Verify the release digest and the anonymous asset download
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
             jq -e --arg url "$BUNDLE_URL" --arg sha "sha256:$EXPECTED_SHA" '
               .draft == false and (.assets | any(.browser_download_url == $url and .digest == $sha))
             ' >/dev/null
